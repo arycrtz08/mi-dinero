@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Mi Dinero" />
+<meta name="theme-color" content="#f8f5f0" />
+<title>Mi Dinero</title>
+<style>
+  :root{
+    --bg:#f8f5f0; --surface:#f3ece4; --surface-2:#e8d8c8; --line:#e0cfbd;
+    --accent:#b8795e; --accent-2:#c58b6b; --accent-soft:rgba(184,121,94,0.14);
+    --white:#2b2521; --muted:#75665d; --muted-2:#9c8c81;
+    --green:#7a9169; --green-soft:rgba(168,184,154,0.28);
+    --red:#b06a5f; --red-soft:rgba(201,139,130,0.22);
+    --radius:18px; --radius-sm:12px;
+    font-size:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:radial-gradient(1200px 600px at 50% -10%, rgba(184,121,94,0.09), transparent 60%), var(--bg);
+    color:var(--white);
+    font-family:-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing:antialiased; min-height:100vh; display:flex; justify-content:center;
+  }
+  .num{ font-family: ui-monospace, "SF Mono", "Menlo", monospace; font-variant-numeric: tabular-nums; }
+  #app{ width:100%; max-width:520px; min-height:100vh; display:flex; flex-direction:column; position:relative; }
+  .hide{ display:none !important; }
+
+  header.top{
+    position:sticky; top:0; z-index:20; padding:calc(14px + env(safe-area-inset-top)) 20px 12px;
+    background:rgba(248,245,240,0.85); backdrop-filter:blur(20px) saturate(150%); -webkit-backdrop-filter:blur(20px) saturate(150%);
+    border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between;
+  }
+  header.top h1{ font-size:20px; font-weight:700; letter-spacing:-0.02em; margin:0; }
+  .sub-txt{ font-size:12px; color:var(--muted); margin-top:2px; }
+  #syncStatus{ font-size:10.5px; color:var(--muted-2); text-align:right; }
+
+  main{ flex:1; padding:16px 16px 110px; }
+  .card{ background:linear-gradient(180deg, var(--surface-2), var(--surface)); border:1px solid var(--line); border-radius:var(--radius); padding:16px; margin-bottom:14px; }
+  .card h2{ font-size:13px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin:0 0 12px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .card h2 .go{ margin-left:auto; font-size:12px; color:var(--accent); text-transform:none; letter-spacing:0; cursor:pointer; }
+  .card p.help{ font-size:13px; color:var(--muted); margin:0 0 12px; line-height:1.45; }
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stat{ background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px; }
+  .stat .label{ font-size:11px; color:var(--muted); margin-bottom:4px; }
+  .stat .value{ font-size:19px; font-weight:700; letter-spacing:-0.01em; }
+  .green{ color:var(--green); } .red{ color:var(--red); } .blue{ color:var(--accent); }
+
+  .list-item{ display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); cursor:pointer; }
+  .list-item:last-child{ border-bottom:none; }
+  .list-item .ico{ width:36px; height:36px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:17px; background:var(--accent-soft); color:var(--accent); }
+  .list-item .body{ flex:1; min-width:0; }
+  .list-item .ttl{ font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .list-item .meta{ font-size:11.5px; color:var(--muted); margin-top:1px; }
+  .list-item .amt{ font-size:14px; font-weight:700; white-space:nowrap; }
+  .day-head{ font-size:11.5px; color:var(--muted-2); text-transform:capitalize; padding:10px 0 2px; font-weight:600; }
+  .empty{ text-align:center; color:var(--muted-2); font-size:13px; padding:22px 8px; }
+  .tag{ display:inline-block; font-size:10px; padding:1px 6px; border-radius:8px; background:var(--accent-soft); color:var(--accent); margin-left:4px; font-weight:600; vertical-align:1px; }
+
+  .bar-outer{ height:7px; border-radius:4px; background:var(--surface); border:1px solid var(--line); overflow:hidden; margin-top:6px; }
+  .bar-inner{ height:100%; background:linear-gradient(90deg,var(--accent-2),var(--accent)); border-radius:4px; }
+  .bar-row{ margin-bottom:12px; }
+  .bar-row .top{ display:flex; justify-content:space-between; font-size:13.5px; }
+
+  .big-cta{ width:100%; padding:16px; border-radius:16px; border:none; font-size:16px; font-weight:700; color:#fff; background:linear-gradient(135deg,var(--accent-2),var(--accent)); box-shadow:0 10px 24px rgba(184,121,94,0.3); cursor:pointer; font-family:inherit; margin-bottom:14px; }
+  .monthnav{ display:flex; align-items:center; justify-content:space-between; padding:10px 14px; }
+  .monthnav button{ background:var(--surface); border:1px solid var(--line); border-radius:10px; width:36px; height:36px; color:var(--white); font-size:17px; cursor:pointer; }
+  .monthnav button:disabled{ opacity:.35; }
+  .monthnav .m{ font-size:14px; font-weight:600; text-transform:capitalize; text-align:center; flex:1; }
+  .monthnav .m small{ display:block; font-size:11px; color:var(--accent); font-weight:500; cursor:pointer; }
+
+  nav.bottom{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:520px;
+    background:rgba(248,245,240,0.92); backdrop-filter:blur(24px) saturate(160%); -webkit-backdrop-filter:blur(24px) saturate(160%);
+    border-top:1px solid var(--line); display:flex; padding:8px 6px calc(8px + env(safe-area-inset-bottom)); z-index:30;
+  }
+  nav.bottom button{ flex:1; background:none; border:none; color:var(--muted-2); display:flex; flex-direction:column; align-items:center; gap:3px; font-size:10.5px; padding:6px 2px; cursor:pointer; font-family:inherit; }
+  nav.bottom button .ic{ font-size:19px; }
+  nav.bottom button.active{ color:var(--accent); }
+  .fab{ position:fixed; right:max(18px, calc(50% - 242px)); bottom:calc(84px + env(safe-area-inset-bottom)); width:58px; height:58px; border-radius:50%; background:linear-gradient(135deg,var(--accent-2),var(--accent)); color:#fff; border:none; font-size:28px; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 10px 24px rgba(184,121,94,0.4); z-index:25; }
+
+  .sheet-backdrop{ position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:40; display:flex; align-items:flex-end; justify-content:center; }
+  .sheet{ width:100%; max-width:520px; background:var(--surface-2); border-radius:22px 22px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom)); max-height:92vh; overflow-y:auto; animation:up .22s ease; }
+  @keyframes up{ from{ transform:translateY(30px); opacity:0;} to{ transform:translateY(0); opacity:1;} }
+  .sheet h3{ margin:0 0 12px; font-size:18px; font-weight:700; }
+  .field{ margin-bottom:12px; }
+  .field label, .hint{ display:block; font-size:11.5px; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:0.05em; }
+  .field input, .field select{ width:100%; background:var(--surface); border:1px solid var(--line); color:var(--white); border-radius:10px; padding:11px 12px; font-size:16px; font-family:inherit; }
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .seg{ display:flex; gap:8px; flex-wrap:wrap; }
+  .seg button{ flex:1; min-width:80px; padding:9px 6px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--muted); font-size:13px; cursor:pointer; font-family:inherit; }
+  .seg button.sel{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .sheet-actions{ display:flex; gap:10px; margin-top:16px; }
+  .btn{ flex:1; padding:13px; border-radius:12px; border:none; font-size:15px; font-weight:600; cursor:pointer; font-family:inherit; }
+  .btn.primary{ background:linear-gradient(135deg,var(--accent-2),var(--accent)); color:#fff; }
+  .btn.ghost{ background:var(--surface); color:var(--muted); border:1px solid var(--line); }
+  .btn.danger{ color:var(--red); }
+  .btn.small{ flex:none; padding:8px 12px; font-size:13px; }
+
+  .type-switch{ display:flex; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:3px; margin-bottom:14px; }
+  .type-switch button{ flex:1; border:none; background:none; padding:8px; border-radius:9px; font-size:13.5px; font-weight:600; color:var(--muted); font-family:inherit; cursor:pointer; }
+  .type-switch button.sel{ background:var(--accent); color:#fff; }
+  .ap-banner{ display:inline-block; background:#1d1d1f; color:#fff; font-size:12px; font-weight:600; padding:5px 10px; border-radius:20px; margin-bottom:10px; }
+  .amount-wrap{ display:flex; align-items:center; gap:6px; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:6px 14px; margin-bottom:10px; }
+  .amount-wrap span{ font-size:28px; color:var(--muted); font-weight:600; }
+  .amount-input{ flex:1; border:none; background:none; font-size:34px; font-weight:700; color:var(--white); padding:6px 0; outline:none; width:100%; min-width:0; }
+  .cat-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .cat-btn{ background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:12px 4px; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12.5px; color:var(--white); cursor:pointer; font-family:inherit; position:relative; }
+  .cat-btn .ci{ font-size:22px; }
+  .cat-btn:active{ transform:scale(.95); }
+  .cat-btn.sel{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .cat-btn.sug{ border:2px solid var(--accent); }
+  .cat-btn.sug::after{ content:'sugerida'; position:absolute; top:-8px; right:4px; font-size:9px; background:var(--accent); color:#fff; padding:1px 5px; border-radius:6px; }
+  details.more{ margin-top:14px; border-top:1px solid var(--line); padding-top:10px; }
+  details.more summary{ font-size:13px; color:var(--accent); cursor:pointer; margin-bottom:10px; font-weight:600; }
+  .msg{ font-size:13px; min-height:16px; margin-top:8px; color:var(--red); }
+  .msg.ok{ color:var(--green); }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .chip{ background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:6px 10px; font-size:13px; display:flex; align-items:center; gap:6px; }
+  .chip b{ color:var(--muted-2); cursor:pointer; font-weight:400; }
+  code.url{ display:block; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px; font-size:12px; word-break:break-all; margin-bottom:10px; }
+  ol.steps{ margin:0 0 10px; padding-left:20px; font-size:13px; color:var(--muted); line-height:1.55; }
+  ol.steps b{ color:var(--white); }
+
+  .auth-wrap{ min-height:100vh; width:100%; max-width:520px; margin:0 auto; display:flex; align-items:center; justify-content:center; padding:24px; }
+  .auth-card{ width:100%; background:linear-gradient(180deg, var(--surface-2), var(--surface)); border:1px solid var(--line); border-radius:var(--radius); padding:26px 22px; }
+  #toast{ position:fixed; left:50%; bottom:calc(150px + env(safe-area-inset-bottom)); transform:translateX(-50%); max-width:90%; z-index:60; padding:11px 16px; border-radius:12px; font-size:14px; font-weight:600; box-shadow:0 8px 20px rgba(0,0,0,0.18); transition:opacity .3s; opacity:0; pointer-events:none; color:#2b2521; }
+  ::-webkit-scrollbar{ width:0; height:0; }
+</style>
+</head>
+<body>
+<div id="authScreen" class="auth-wrap hide">
+  <div class="auth-card">
+    <h1 style="font-size:24px; margin:0;">Mi Dinero</h1>
+    <div class="sub-txt" style="margin-bottom:18px;">Tus gastos, ingresos y ahorros</div>
+    <div class="field"><label>Correo</label><input type="email" id="authEmail" placeholder="tucorreo@ejemplo.com" autocomplete="email"></div>
+    <div class="field"><label>Contraseña</label><input type="password" id="authPassword" placeholder="Mínimo 6 caracteres" autocomplete="current-password"></div>
+    <div id="authMsg" class="msg"></div>
+    <div class="sheet-actions">
+      <button class="btn ghost" id="authSignupBtn">Crear cuenta</button>
+      <button class="btn primary" id="authLoginBtn">Iniciar sesión</button>
+    </div>
+  </div>
+</div>
+
+<div id="app" class="hide">
+  <header class="top">
+    <div><h1>Mi Dinero</h1><div class="sub-txt" id="headerDate"></div></div>
+    <div id="syncStatus"></div>
+  </header>
+  <main id="main"></main>
+  <button class="fab" data-act="new-gasto" aria-label="Registrar gasto">＋</button>
+  <nav class="bottom" id="bottomNav">
+    <button data-tab="inicio" class="active"><span class="ic">⌂</span>Inicio</button>
+    <button data-tab="gastos"><span class="ic">↓</span>Gastos</button>
+    <button data-tab="ingresos"><span class="ic">↑</span>Ingresos</button>
+    <button data-tab="ahorro"><span class="ic">◎</span>Ahorro</button>
+    <button data-tab="ajustes"><span class="ic">⚙︎</span>Ajustes</button>
+  </nav>
+</div>
+<div id="sheetHost"></div>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+/* =============== CONFIG =============== */
+const SUPABASE_URL = 'https://qsywbacwwtskxbaqitcp.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_E6Mu-henvjG6L3L8cVDrEA_Kgy-DMs8';
+const TABLE = 'life_hub_data';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const DEFAULT_CATS = [
+  {nombre:'Comida', ico:'🍔'}, {nombre:'Súper', ico:'🛒'}, {nombre:'Transporte', ico:'🚗'},
+  {nombre:'Salidas', ico:'🎉'}, {nombre:'Compras', ico:'🛍️'}, {nombre:'Suscripciones', ico:'📱'},
+  {nombre:'Salud', ico:'💊'}, {nombre:'Universidad', ico:'🎓'}, {nombre:'Servicios', ico:'💡'},
+  {nombre:'Otros', ico:'•'}
+];
+const DEFAULT_FUENTES = ['Sueldo','Apoyo familiar','Regalos','Ventas','Otros'];
+
+/* =============== HELPERS =============== */
+const pad = n => String(n).padStart(2,'0');
+const isoLocal = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const todayISO = () => isoLocal(new Date());
+const nowMonth = () => todayISO().slice(0,7);
+const monthKey = d => (d||'').slice(0,7);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const fmt = n => (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+const money = n => (n<0?'-':'') + '$' + fmt(Math.abs(n));
+const esc = s => (s??'').toString().replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sum = (arr, f=x=>x.monto) => arr.reduce((s,x)=>s+(Number(f(x))||0),0);
+const $ = id => document.getElementById(id);
+const val = id => ($(id)?.value ?? '');
+
+// Acepta "$12.50", "12,50", "MX$1,234.50", "1.234,50 €"...
+function parseMonto(s){
+  if(s==null) return NaN;
+  s = String(s).replace(/[^\d.,]/g,'');
+  const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+  if(lc>-1 && ld>-1){
+    s = lc>ld ? s.replace(/\./g,'').replace(',', '.') : s.replace(/,/g,'');
+  }else if(lc>-1){
+    const dec = s.length-lc-1;
+    s = (dec===1||dec===2) && s.indexOf(',')===lc ? s.replace(',', '.') : s.replace(/,/g,'');
+  }else if(ld>-1 && s.indexOf('.')!==ld){
+    s = s.replace(/\./g,''); // 1.234.567
+  }
+  const n = parseFloat(s);
+  return isFinite(n) ? Math.round(n*100)/100 : NaN;
+}
+function niceDate(iso){
+  if(!iso) return '';
+  return new Date(iso+'T00:00:00').toLocaleDateString('es-ES',{day:'numeric', month:'short'});
+}
+function dayLabel(iso){
+  const t = todayISO();
+  const y = new Date(); y.setDate(y.getDate()-1);
+  if(iso===t) return 'Hoy';
+  if(iso===isoLocal(y)) return 'Ayer';
+  return new Date(iso+'T00:00:00').toLocaleDateString('es-ES',{weekday:'long', day:'numeric', month:'short'});
+}
+function monthLabel(mk){
+  const [y,m] = mk.split('-').map(Number);
+  return new Date(y, m-1, 1).toLocaleDateString('es-ES', {month:'long', year:'numeric'});
+}
+function shiftMonth(mk, delta){
+  const [y,m] = mk.split('-').map(Number);
+  return isoLocal(new Date(y, m-1+delta, 1)).slice(0,7);
+}
+function toast(msg, type){
+  const el = $('toast');
+  el.textContent = msg;
+  el.style.background = type==='error' ? '#e0a49b' : '#b9c9aa';
+  el.style.opacity = '1';
+  clearTimeout(el._t);
+  el._t = setTimeout(()=>{ el.style.opacity='0'; }, 3200);
+}
+
+/* =============== STATE =============== */
+let state = null;
+let currentUser = null;
+let dirty = false, pushing = false, saveTimer = null, ver = 0;
+
+function defaultState(){
+  return {
+    gastos: [], ingresos: [], movimientos: [],
+    cuentas: [
+      {id:uid(), nombre:'Tarjeta débito', tipo:'tarjeta', saldoInicial:0},
+      {id:uid(), nombre:'Efectivo', tipo:'efectivo', saldoInicial:0}
+    ],
+    ahorro: { metas: [], movs: [] },
+    categorias: DEFAULT_CATS.map(c=>({...c})),
+    fuentes: [...DEFAULT_FUENTES],
+    comercios: {},       // comercio -> categoría (para sugerir)
+    applePayCuenta: '',  // cuenta por defecto de pagos con Apple Pay
+    borrados: []         // ids eliminados (para sincronizar bien entre dispositivos)
+  };
+}
+// Acepta datos viejos de Life Hub y los deja en el formato nuevo (sin borrar nada)
+function normalize(s){
+  s = (s && typeof s==='object') ? s : {};
+  const d = defaultState();
+  ['gastos','ingresos','movimientos','borrados'].forEach(k=>{ if(!Array.isArray(s[k])) s[k]=[]; });
+  if(!Array.isArray(s.cuentas) || !s.cuentas.length) s.cuentas = d.cuentas;
+  if(!Array.isArray(s.categorias) || !s.categorias.length) s.categorias = d.categorias;
+  if(!Array.isArray(s.fuentes) || !s.fuentes.length) s.fuentes = d.fuentes;
+  if(!s.comercios || typeof s.comercios!=='object') s.comercios = {};
+  if(typeof s.applePayCuenta!=='string') s.applePayCuenta = '';
+  let a = s.ahorro;
+  if(!a || typeof a!=='object') a = { metas:[], movs:[] };
+  if(!Array.isArray(a.metas)){
+    // formato viejo: { meta: 200, historial: [...] }
+    const old = Array.isArray(a.historial) ? a.historial : [];
+    const metaId = uid();
+    a = { metas:[{id:metaId, nombre:'Mi ahorro', objetivo:Number(a.meta)||200}],
+          movs: old.map(h=>({id:h.id||uid(), metaId, fecha:h.fecha||todayISO(), monto:Number(h.monto)||0, cuenta:'', notas:h.notas||''})) };
+  }
+  if(!Array.isArray(a.movs)) a.movs = [];
+  s.ahorro = a;
+  [s.gastos, s.ingresos, s.movimientos, a.movs, a.metas, s.cuentas].forEach(arr=>arr.forEach(x=>{ if(!x.id) x.id = uid(); }));
+  return s;
+}
+function mergeStates(cloud, local){
+  cloud = normalize(cloud);
+  const out = Object.assign({}, cloud, local);
+  const dead = new Set([...(cloud.borrados||[]), ...(local.borrados||[])]);
+  const mergeArr = (a,b) => { const m = new Map(); a.forEach(x=>m.set(x.id,x)); b.forEach(x=>m.set(x.id,x)); return [...m.values()].filter(x=>!dead.has(x.id)); };
+  out.gastos = mergeArr(cloud.gastos, local.gastos);
+  out.ingresos = mergeArr(cloud.ingresos, local.ingresos);
+  out.movimientos = mergeArr(cloud.movimientos, local.movimientos);
+  out.ahorro = Object.assign({}, local.ahorro, { movs: mergeArr(cloud.ahorro.movs, local.ahorro.movs) });
+  out.comercios = Object.assign({}, cloud.comercios, local.comercios);
+  out.borrados = [...dead].slice(-1500);
+  return out;
+}
+const cacheKey = () => 'mi-dinero-cache:' + (currentUser?.id||'');
+const dirtyKey = () => 'mi-dinero-dirty:' + (currentUser?.id||'');
+function cacheLocal(){ try{ localStorage.setItem(cacheKey(), JSON.stringify(state)); }catch(e){} }
+
+function setSync(status){
+  const el = $('syncStatus');
+  el.textContent = status==='ok' ? '✓ En la nube' : status==='saving' ? 'Guardando…' : 'Sin conexión — guardado en el teléfono';
+  el.style.color = status==='error' ? 'var(--red)' : 'var(--muted-2)';
+}
+async function fetchCloud(){
+  const { data, error } = await sb.from(TABLE).select('data').eq('user_id', currentUser.id).maybeSingle();
+  if(error) throw error;
+  return data && data.data ? data.data : null;
+}
+async function loadState(){
+  try{ const raw = localStorage.getItem(cacheKey()); state = normalize(raw ? JSON.parse(raw) : null); }
+  catch(e){ state = normalize(null); }
+  dirty = localStorage.getItem(dirtyKey())==='1';
+  try{
+    const cloud = await fetchCloud();
+    if(cloud){
+      state = dirty ? mergeStates(cloud, state) : normalize(cloud);
+      if(dirty) pushCloud();
+    }else{
+      await sb.from(TABLE).upsert({ user_id: currentUser.id, data: state }, { onConflict: 'user_id' });
+    }
+    setSync('ok');
+  }catch(e){
+    console.error(e);
+    setSync('error');
+    toast('No se pudo conectar con la nube. Mostrando lo guardado en este teléfono.', 'error');
+  }
+  cacheLocal();
+}
+function saveState(){
+  dirty = true; ver++;
+  cacheLocal();
+  localStorage.setItem(dirtyKey(), '1');
+  setSync('saving');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(pushCloud, 400);
+}
+// Antes de guardar, mezcla con lo que haya en la nube (por si registraste algo desde otro lado)
+async function pushCloud(){
+  saveTimer = null;
+  if(!currentUser || pushing) return;
+  pushing = true;
+  const startVer = ver;
+  try{
+    const cloud = await fetchCloud();
+    if(cloud) state = mergeStates(cloud, state);
+    const { error } = await sb.from(TABLE).upsert(
+      { user_id: currentUser.id, data: state, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+    if(error) throw error;
+    if(ver===startVer){ dirty = false; localStorage.removeItem(dirtyKey()); setSync('ok'); }
+    cacheLocal();
+    render();
+  }catch(e){
+    console.error('save failed', e);
+    setSync('error');
+  }finally{
+    pushing = false;
+    // si guardaste algo mientras se subía, vuelve a subir
+    if(dirty && ver!==startVer && !saveTimer) saveTimer = setTimeout(pushCloud, 300);
+  }
+}
+// Al volver a abrir la app, trae lo más nuevo de la nube
+async function refreshFromCloud(){
+  if(!currentUser || pushing || saveTimer) return;
+  try{
+    const cloud = await fetchCloud();
+    if(!cloud) return;
+    if(dirty){ state = mergeStates(cloud, state); pushCloud(); }
+    else state = normalize(cloud);
+    cacheLocal(); setSync('ok'); render();
+  }catch(e){ setSync('error'); }
+}
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') refreshFromCloud(); });
+window.addEventListener('online', ()=>{ if(dirty) pushCloud(); });
+
+/* =============== CÁLCULOS =============== */
+const catIco = nombre => (state.categorias.find(c=>c.nombre===nombre)?.ico) || '•';
+const inMonth = (arr, mk) => arr.filter(x=>monthKey(x.fecha)===mk);
+function saldoCuenta(nombre){
+  const c = state.cuentas.find(x=>x.nombre===nombre);
+  return (c ? Number(c.saldoInicial)||0 : 0)
+    + sum(state.ingresos.filter(i=>i.cuenta===nombre))
+    - sum(state.gastos.filter(g=>g.cuenta===nombre))
+    + sum(state.movimientos.filter(m=>m.destino===nombre))
+    - sum(state.movimientos.filter(m=>m.origen===nombre))
+    - sum(state.ahorro.movs.filter(m=>m.cuenta===nombre)); // aportar resta de la cuenta, retirar suma
+}
+const totalDisponible = () => sum(state.cuentas, c=>saldoCuenta(c.nombre));
+const ahorroMeta = id => sum(state.ahorro.movs.filter(m=>m.metaId===id));
+const ahorroTotal = () => sum(state.ahorro.movs);
+function cuentaParaTarjeta(tarjeta){
+  const t = (tarjeta||'').toLowerCase().trim();
+  if(t){
+    const hit = state.cuentas.find(c=>{ const n=c.nombre.toLowerCase(); return n.includes(t) || t.includes(n); });
+    if(hit) return hit.nombre;
+  }
+  if(state.applePayCuenta && state.cuentas.some(c=>c.nombre===state.applePayCuenta)) return state.applePayCuenta;
+  return (state.cuentas.find(c=>c.tipo==='tarjeta') || state.cuentas[0])?.nombre || '';
+}
+
+/* =============== RENDER =============== */
+let activeTab = 'inicio';
+let selectedMonth = nowMonth();
+
+function render(){
+  if(!state) return;
+  const main = $('main');
+  const views = { inicio:renderInicio, gastos:renderGastos, ingresos:renderIngresos, ahorro:renderAhorro, ajustes:renderAjustes };
+  main.innerHTML = views[activeTab]();
+  document.querySelectorAll('#bottomNav button').forEach(b=>b.classList.toggle('active', b.dataset.tab===activeTab));
+}
+function monthNav(){
+  const isNow = selectedMonth===nowMonth();
+  return `<div class="card monthnav">
+    <button data-act="month" data-d="-1">‹</button>
+    <div class="m">${monthLabel(selectedMonth)}${isNow?'':'<small data-act="month" data-d="0">Volver a este mes</small>'}</div>
+    <button data-act="month" data-d="1" ${isNow?'disabled':''}>›</button>
+  </div>`;
+}
+function catBars(gastos, limit){
+  const by = {};
+  gastos.forEach(g=>{ by[g.categoria] = (by[g.categoria]||0) + Number(g.monto); });
+  let rows = Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  if(limit) rows = rows.slice(0, limit);
+  const max = rows.length ? rows[0][1] : 1;
+  const total = sum(gastos) || 1;
+  if(!rows.length) return `<div class="empty">Sin gastos este mes</div>`;
+  return rows.map(([c,v])=>`
+    <div class="bar-row">
+      <div class="top"><span>${esc(catIco(c))} ${esc(c)}</span><span class="num">$${fmt(v)} <span style="color:var(--muted-2); font-size:11.5px;">${Math.round(v/total*100)}%</span></span></div>
+      <div class="bar-outer"><div class="bar-inner" style="width:${(v/max*100).toFixed(1)}%"></div></div>
+    </div>`).join('');
+}
+function itemGasto(g, showDate){
+  return `<div class="list-item" data-act="edit-gasto" data-id="${g.id}">
+    <div class="ico">${esc(catIco(g.categoria))}</div>
+    <div class="body"><div class="ttl">${esc(g.descripcion||g.categoria)}${g.origen==='applepay'?'<span class="tag"> Pay</span>':''}</div>
+      <div class="meta">${esc(g.categoria)}${g.cuenta?' · '+esc(g.cuenta):''}${showDate?' · '+niceDate(g.fecha):''}</div></div>
+    <div class="amt red num">-$${fmt(g.monto)}</div>
+  </div>`;
+}
+function itemIngreso(i, showDate){
+  return `<div class="list-item" data-act="edit-ingreso" data-id="${i.id}">
+    <div class="ico" style="background:var(--green-soft); color:var(--green);">↑</div>
+    <div class="body"><div class="ttl">${esc(i.descripcion||i.fuente)}</div>
+      <div class="meta">${esc(i.fuente||'')}${i.cuenta?' · '+esc(i.cuenta):''}${showDate?' · '+niceDate(i.fecha):''}</div></div>
+    <div class="amt green num">+$${fmt(i.monto)}</div>
+  </div>`;
+}
+function itemAhorro(m, showDate){
+  const meta = state.ahorro.metas.find(x=>x.id===m.metaId);
+  const retiro = m.monto < 0;
+  return `<div class="list-item" data-act="edit-ahorro" data-id="${m.id}">
+    <div class="ico">◎</div>
+    <div class="body"><div class="ttl">${retiro?'Retiro de':'Ahorro para'} ${esc(meta?.nombre||'meta')}</div>
+      <div class="meta">${m.notas?esc(m.notas)+' · ':''}${m.cuenta?(retiro?'a ':'desde ')+esc(m.cuenta):'sin cuenta'}${showDate?' · '+niceDate(m.fecha):''}</div></div>
+    <div class="amt blue num">${retiro?'-':'+'}$${fmt(Math.abs(m.monto))}</div>
+  </div>`;
+}
+function groupedByDay(items, renderer){
+  if(!items.length) return '';
+  let out = '', last = '';
+  items.forEach(x=>{
+    if(x.fecha!==last){ out += `<div class="day-head">${dayLabel(x.fecha)}</div>`; last = x.fecha; }
+    out += renderer(x, false);
+  });
+  return out;
+}
+const byDateDesc = (a,b) => (b.fecha||'').localeCompare(a.fecha||'') || (b.id>a.id?1:-1);
+
+function renderInicio(){
+  const mk = selectedMonth;
+  const g = inMonth(state.gastos, mk), i = inMonth(state.ingresos, mk), a = inMonth(state.ahorro.movs, mk);
+  const tg = sum(g), ti = sum(i), ta = sum(a);
+  const libre = ti - tg - ta;
+  const recientes = [
+    ...g.map(x=>({...x, _k:'g'})), ...i.map(x=>({...x, _k:'i'})), ...a.map(x=>({...x, _k:'a'}))
+  ].sort(byDateDesc).slice(0,8);
+  return `
+  <button class="big-cta" data-act="new-gasto">＋ Registrar gasto</button>
+  ${monthNav()}
+  <div class="card">
+    <div class="grid2">
+      <div class="stat"><div class="label">Ingresos</div><div class="value green num">$${fmt(ti)}</div></div>
+      <div class="stat"><div class="label">Gastos</div><div class="value red num">$${fmt(tg)}</div></div>
+      <div class="stat"><div class="label">Ahorrado</div><div class="value blue num">$${fmt(ta)}</div></div>
+      <div class="stat"><div class="label">Te queda</div><div class="value num ${libre<0?'red':''}">${money(libre)}</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Dinero total</h2>
+    <div class="grid2">
+      <div class="stat"><div class="label">En tus cuentas</div><div class="value num">${money(totalDisponible())}</div></div>
+      <div class="stat"><div class="label">Ahorrado (total)</div><div class="value blue num">$${fmt(ahorroTotal())}</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>¿En qué se va? <span class="go" data-act="tab" data-tab="gastos">Ver todo →</span></h2>
+    ${catBars(g, 5)}
+  </div>
+  <div class="card">
+    <h2>Últimos movimientos</h2>
+    ${recientes.length ? recientes.map(x=> x._k==='g'?itemGasto(x,true) : x._k==='i'?itemIngreso(x,true) : itemAhorro(x,true)).join('')
+      : `<div class="empty">Aún no hay movimientos este mes.<br>Toca ＋ para registrar tu primer gasto.</div>`}
+  </div>`;
+}
+function renderGastos(){
+  const list = inMonth(state.gastos, selectedMonth).sort(byDateDesc);
+  const total = sum(list);
+  const [yy, mm] = selectedMonth.split('-').map(Number);
+  const dias = selectedMonth===nowMonth() ? new Date().getDate() : new Date(yy, mm, 0).getDate();
+  return `
+  ${monthNav()}
+  <div class="card"><div class="grid2">
+    <div class="stat"><div class="label">Total del mes</div><div class="value red num">$${fmt(total)}</div></div>
+    <div class="stat"><div class="label">Promedio por día</div><div class="value num">$${fmt(total/Math.max(1,dias))}</div></div>
+  </div></div>
+  <div class="card"><h2>Por categoría</h2>${catBars(list)}</div>
+  <div class="card">
+    <h2>Historial <span class="go" data-act="new-gasto">+ agregar</span></h2>
+    ${list.length ? groupedByDay(list, itemGasto) : `<div class="empty">Sin gastos este mes</div>`}
+  </div>`;
+}
+function renderIngresos(){
+  const list = inMonth(state.ingresos, selectedMonth).sort(byDateDesc);
+  const by = {};
+  list.forEach(i=>{ by[i.fuente] = (by[i.fuente]||0)+Number(i.monto); });
+  return `
+  ${monthNav()}
+  <div class="card">
+    <div class="stat"><div class="label">Total del mes</div><div class="value green num">$${fmt(sum(list))}</div></div>
+    ${Object.keys(by).length ? `<div style="margin-top:10px;">${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([f,v])=>`
+      <div style="display:flex; justify-content:space-between; font-size:13.5px; padding:4px 0;"><span>${esc(f)}</span><span class="num">$${fmt(v)}</span></div>`).join('')}</div>` : ''}
+  </div>
+  <div class="card">
+    <h2>Historial <span class="go" data-act="new-ingreso">+ agregar</span></h2>
+    ${list.length ? groupedByDay(list, itemIngreso) : `<div class="empty">Sin ingresos este mes</div>`}
+  </div>`;
+}
+function renderAhorro(){
+  const mk = nowMonth();
+  const ingMes = sum(inMonth(state.ingresos, mk));
+  const ahMes = sum(inMonth(state.ahorro.movs, mk));
+  const tasa = ingMes>0 ? Math.round(ahMes/ingMes*100) : null;
+  const hist = [...state.ahorro.movs].sort(byDateDesc).slice(0,30);
+  return `
+  <div class="card">
+    <div class="grid2">
+      <div class="stat"><div class="label">Ahorrado en total</div><div class="value blue num">$${fmt(ahorroTotal())}</div></div>
+      <div class="stat"><div class="label">Este mes</div><div class="value num">$${fmt(ahMes)}</div></div>
+    </div>
+    <p class="help" style="margin:10px 0 0;">${tasa===null ? 'Cuando registres ingresos verás qué porcentaje ahorras.' : `Este mes has ahorrado el <b>${tasa}%</b> de lo que te entró.`}</p>
+  </div>
+  ${state.ahorro.metas.map(m=>{
+    const t = ahorroMeta(m.id), obj = Number(m.objetivo)||0, pct = obj ? Math.min(100, t/obj*100) : 0;
+    return `<div class="card">
+      <h2>${esc(m.nombre)} <span class="go" data-act="edit-meta" data-id="${m.id}">editar</span></h2>
+      <div style="display:flex; align-items:baseline; justify-content:space-between;">
+        <div class="num" style="font-size:22px; font-weight:700;">$${fmt(t)}</div>
+        <div class="num" style="font-size:13px; color:var(--muted);">${obj?`de $${fmt(obj)} · ${Math.round(pct)}%`:'sin objetivo'}</div>
+      </div>
+      ${obj?`<div class="bar-outer" style="height:10px;"><div class="bar-inner" style="width:${pct}%"></div></div>
+      <div style="font-size:12px; color:var(--muted); margin-top:6px;">${t>=obj?'¡Meta cumplida! 🎉':`Te faltan $${fmt(obj-t)}`}</div>`:''}
+      <div class="sheet-actions" style="margin-top:12px;">
+        <button class="btn ghost" data-act="new-aporte" data-meta="${m.id}" data-sign="-1">Retirar</button>
+        <button class="btn primary" data-act="new-aporte" data-meta="${m.id}" data-sign="1">Ahorrar</button>
+      </div>
+    </div>`;
+  }).join('')}
+  <button class="btn ghost" data-act="new-meta" style="width:100%; margin-bottom:14px;">＋ Nueva meta de ahorro</button>
+  <div class="card">
+    <h2>Historial de ahorro</h2>
+    ${hist.length ? hist.map(m=>itemAhorro(m,true)).join('') : `<div class="empty">Aún no has ahorrado nada.<br>Crea una meta y aparta tu primer peso.</div>`}
+  </div>`;
+}
+function renderAjustes(){
+  const base = location.origin + location.pathname;
+  const isFile = location.protocol==='file:';
+  return `
+  <div class="card">
+    <h2> Apple Pay automático</h2>
+    ${isFile ? `<p class="help" style="color:var(--red);">Estás abriendo la página como archivo. Para que el atajo de Apple Pay funcione, la página tiene que estar en internet (por ejemplo GitHub Pages o Netlify).</p>` : ''}
+    <p class="help">Con un atajo del iPhone, cada vez que pagues con Apple Pay se abre esta página con el monto y el comercio ya puestos. Tú solo tocas la categoría.</p>
+    <div class="hint">Enlace base del atajo</div>
+    <code class="url">${esc(base)}?gasto=<b>[Importe]</b>&amp;comercio=<b>[Comercio]</b>&amp;tarjeta=<b>[Tarjeta]</b></code>
+    <button class="btn ghost small" data-act="copy" data-text="${esc(base)}?gasto=" style="margin-bottom:14px;">Copiar enlace base</button>
+    <div class="hint">Enlace para registrar a mano (Tocar atrás / botón de acción)</div>
+    <code class="url">${esc(base)}?nuevo=gasto</code>
+    <button class="btn ghost small" data-act="copy" data-text="${esc(base)}?nuevo=gasto" style="margin-bottom:14px;">Copiar enlace</button>
+    <div class="field"><label>Cuenta que usa Apple Pay</label><div class="seg">
+      ${state.cuentas.map(c=>`<button data-act="set-apcuenta" data-val="${esc(c.nombre)}" class="${cuentaParaTarjeta('')===c.nombre?'sel':''}">${esc(c.nombre)}</button>`).join('')}
+    </div></div>
+  </div>
+
+  <div class="card">
+    <h2>Cuentas <span class="go" data-act="new-cuenta">+ nueva</span></h2>
+    ${state.cuentas.map(c=>`
+      <div class="list-item" data-act="edit-cuenta" data-id="${c.id}">
+        <div class="ico">${c.tipo==='efectivo'?'💵':'💳'}</div>
+        <div class="body"><div class="ttl">${esc(c.nombre)}</div><div class="meta">Toca para ajustar el saldo</div></div>
+        <div class="amt num">${money(saldoCuenta(c.nombre))}</div>
+      </div>`).join('')}
+    <button class="btn ghost" data-act="new-transfer" style="width:100%; margin-top:10px;">Pasar dinero entre cuentas</button>
+  </div>
+
+  <div class="card">
+    <h2>Categorías de gasto</h2>
+    <div class="chips">${state.categorias.map(c=>`<span class="chip">${esc(c.ico)} ${esc(c.nombre)} <b data-act="del-cat" data-cat="${esc(c.nombre)}">✕</b></span>`).join('')}</div>
+    <div class="row2" style="grid-template-columns:70px 1fr auto;">
+      <div class="field" style="margin:0;"><input id="newCatIco" placeholder="🙂" maxlength="4"></div>
+      <div class="field" style="margin:0;"><input id="newCatName" placeholder="Nueva categoría"></div>
+      <button class="btn primary small" data-act="add-cat">Agregar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Fuentes de ingreso</h2>
+    <div class="chips">${state.fuentes.map(f=>`<span class="chip">${esc(f)} <b data-act="del-fuente" data-val="${esc(f)}">✕</b></span>`).join('')}</div>
+    <div class="row2" style="grid-template-columns:1fr auto;">
+      <div class="field" style="margin:0;"><input id="newFuente" placeholder="Nueva fuente"></div>
+      <button class="btn primary small" data-act="add-fuente">Agregar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Respaldo</h2>
+    <p class="help">Tus datos ya se guardan en la nube con tu cuenta. Si quieres, descarga una copia extra.</p>
+    <div class="sheet-actions" style="margin-top:0;">
+      <button class="btn ghost" data-act="import">Importar</button>
+      <button class="btn primary" data-act="export">Exportar</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json,.json" style="display:none;">
+  </div>
+
+  <div class="card">
+    <h2>Tu cuenta</h2>
+    <p class="help">Sesión iniciada como <b>${esc(currentUser?.email||'')}</b>.</p>
+    <button class="btn ghost" data-act="logout" style="width:100%;">Cerrar sesión</button>
+  </div>`;
+}
+
+/* =============== SHEETS =============== */
+let ctx = {};
+function showSheet(html){
+  $('sheetHost').innerHTML = `<div class="sheet-backdrop" id="sheetBackdrop"><div class="sheet">${html}</div></div>`;
+  $('sheetBackdrop').addEventListener('click', e=>{ if(e.target.id==='sheetBackdrop') closeSheet(); });
+}
+function closeSheet(){ $('sheetHost').innerHTML=''; ctx = {}; }
+function sheetMsg(t){ const el = $('sheetMsg'); if(el) el.textContent = t; }
+const getSeg = name => document.querySelector(`#sheetHost [data-seg="${name}"].sel`)?.dataset.val ?? '';
+const segHTML = (name, opts, selected, allowNone) => `<div class="seg">${opts.map(o=>{
+  const [v,l] = Array.isArray(o) ? o : [o,o];
+  return `<button data-seg="${name}" data-val="${esc(v)}" ${allowNone?'data-toggle="1"':''} class="${v===selected?'sel':''}">${esc(l)}</button>`;
+}).join('')}</div>`;
+const typeSwitch = sel => `<div class="type-switch">
+  <button data-act="new-gasto" class="${sel==='gasto'?'sel':''}">Gasto</button>
+  <button data-act="new-ingreso" class="${sel==='ingreso'?'sel':''}">Ingreso</button>
+  <button data-act="new-aporte" class="${sel==='ahorro'?'sel':''}">Ahorro</button>
+</div>`;
+const amountHTML = (v) => `<div class="amount-wrap"><span>$</span><input id="f_monto" class="amount-input num" inputmode="decimal" placeholder="0.00" value="${v?esc(v):''}" autocomplete="off"></div>`;
+function focusAmount(){ setTimeout(()=>{ const el=$('f_monto'); if(el && !el.value) el.focus(); }, 60); }
+
+/* ---- Gasto ---- */
+function openGasto(o={}){
+  const g = o.id ? state.gastos.find(x=>x.id===o.id) : null;
+  const edit = !!g;
+  const comercio = (o.comercio||'').trim();
+  const sugerida = edit ? '' : (comercio && state.comercios[comercio.toLowerCase()]) || '';
+  ctx = { kind:'gasto', id:g?.id||null, comercio, origen: o.applePay ? 'applepay' : (g?.origen||'manual'), cat: g?.categoria||'' };
+  const cats = state.categorias.slice();
+  if(edit && !cats.some(c=>c.nombre===g.categoria)) cats.push({nombre:g.categoria, ico:'•'});
+  const montoIni = edit ? g.monto : (o.monto>0 ? o.monto : '');
+  showSheet(`
+    ${edit||o.applePay ? '' : typeSwitch('gasto')}
+    ${o.applePay ? `<div class="ap-banner"> Pay${comercio?' · '+esc(comercio):''}</div>` : ''}
+    <h3>${edit ? 'Editar gasto' : o.applePay ? '¿Qué categoría fue?' : 'Nuevo gasto'}</h3>
+    ${amountHTML(montoIni)}
+    <div class="field"><input id="f_desc" placeholder="¿En qué? (opcional)" value="${esc(edit ? g.descripcion : comercio)}"></div>
+    <div class="hint">${edit ? 'Categoría' : 'Toca la categoría y listo, se guarda'}</div>
+    <div class="cat-grid">${cats.map(c=>`
+      <button class="cat-btn ${c.nombre===sugerida?'sug':''} ${edit&&c.nombre===g.categoria?'sel':''}" data-act="pick-cat" data-cat="${esc(c.nombre)}">
+        <span class="ci">${esc(c.ico)}</span><span>${esc(c.nombre)}</span></button>`).join('')}</div>
+    <div id="sheetMsg" class="msg"></div>
+    <details class="more" ${edit?'open':''}><summary>Más detalles (fecha, cuenta, tipo)</summary>
+      <div class="field"><label>Fecha</label><input type="date" id="f_fecha" value="${edit ? g.fecha : todayISO()}"></div>
+      <div class="field"><label>Cuenta</label>${segHTML('cuenta', state.cuentas.map(c=>c.nombre), edit ? g.cuenta : cuentaParaTarjeta(o.tarjeta))}</div>
+      <div class="field"><label>Tipo</label>${segHTML('tipo', ['Necesario','Gusto'], edit ? g.tipo : '', true)}</div>
+    </details>
+    <div class="sheet-actions">
+      ${edit ? `<button class="btn ghost danger" data-act="del-gasto">Eliminar</button><button class="btn primary" data-act="save-gasto">Guardar</button>`
+             : `<button class="btn ghost" data-act="close">Cancelar</button>`}
+    </div>`);
+  if(!edit && !o.applePay) focusAmount();
+}
+function commitGasto(cat){
+  const monto = parseMonto(val('f_monto'));
+  if(!(monto>0)){ sheetMsg('Escribe el monto primero.'); $('f_monto').focus(); return; }
+  if(!cat){ sheetMsg('Elige una categoría.'); return; }
+  const data = { monto, categoria:cat, descripcion:val('f_desc').trim(), fecha:val('f_fecha')||todayISO(),
+                 cuenta:getSeg('cuenta'), tipo:getSeg('tipo'), origen:ctx.origen };
+  if(ctx.id) Object.assign(state.gastos.find(x=>x.id===ctx.id), data);
+  else state.gastos.push({ id:uid(), ...data });
+  const key = (ctx.comercio || data.descripcion).toLowerCase().trim();
+  if(key) state.comercios[key] = cat;
+  const wasEdit = !!ctx.id;
+  saveState(); closeSheet(); render();
+  toast(wasEdit ? 'Gasto actualizado' : `Guardado: $${fmt(monto)} en ${cat}`);
+}
+
+/* ---- Ingreso ---- */
+function openIngreso(o={}){
+  const i = o.id ? state.ingresos.find(x=>x.id===o.id) : null;
+  ctx = { kind:'ingreso', id:i?.id||null };
+  const fuentes = state.fuentes.slice();
+  if(i && i.fuente && !fuentes.includes(i.fuente)) fuentes.push(i.fuente);
+  showSheet(`
+    ${i ? '' : typeSwitch('ingreso')}
+    <h3>${i ? 'Editar ingreso' : 'Nuevo ingreso'}</h3>
+    ${amountHTML(i?.monto)}
+    <div class="field"><label>¿De dónde viene?</label>${segHTML('fuente', fuentes, i ? i.fuente : fuentes[0])}</div>
+    <div class="field"><label>Descripción</label><input id="f_desc" placeholder="Opcional" value="${esc(i?.descripcion||'')}"></div>
+    <div class="field"><label>Entra a la cuenta</label>${segHTML('cuenta', state.cuentas.map(c=>c.nombre), i ? i.cuenta : state.cuentas[0]?.nombre)}</div>
+    <div class="field"><label>Fecha</label><input type="date" id="f_fecha" value="${i ? i.fecha : todayISO()}"></div>
+    <div id="sheetMsg" class="msg"></div>
+    <div class="sheet-actions">
+      ${i ? `<button class="btn ghost danger" data-act="del-ingreso">Eliminar</button>` : `<button class="btn ghost" data-act="close">Cancelar</button>`}
+      <button class="btn primary" data-act="save-ingreso">Guardar ingreso</button>
+    </div>`);
+  if(!i) focusAmount();
+}
+function commitIngreso(){
+  const monto = parseMonto(val('f_monto'));
+  if(!(monto>0)){ sheetMsg('Escribe el monto.'); return; }
+  const data = { monto, fuente:getSeg('fuente'), descripcion:val('f_desc').trim(), cuenta:getSeg('cuenta'), fecha:val('f_fecha')||todayISO() };
+  if(ctx.id) Object.assign(state.ingresos.find(x=>x.id===ctx.id), data);
+  else state.ingresos.push({ id:uid(), ...data });
+  saveState(); closeSheet(); render();
+  toast(`Ingreso guardado: $${fmt(monto)}`);
+}
+
+/* ---- Ahorro ---- */
+function openAporte(o={}){
+  if(!state.ahorro.metas.length){ openMeta({ thenAporte:true }); return; }
+  const m = o.id ? state.ahorro.movs.find(x=>x.id===o.id) : null;
+  const sign = m ? (m.monto<0?-1:1) : (Number(o.sign)||1);
+  ctx = { kind:'aporte', id:m?.id||null, sign };
+  const cuentaOpts = [...state.cuentas.map(c=>[c.nombre,c.nombre]), ['', 'Ninguna']];
+  showSheet(`
+    ${m || o.meta ? '' : typeSwitch('ahorro')}
+    <h3>${m ? 'Editar movimiento de ahorro' : sign<0 ? 'Retirar de tu ahorro' : 'Apartar dinero para ahorrar'}</h3>
+    ${amountHTML(m ? Math.abs(m.monto) : '')}
+    <div class="field"><label>Meta</label>${segHTML('meta', state.ahorro.metas.map(x=>[x.id,x.nombre]), m ? m.metaId : (o.meta || state.ahorro.metas[0].id))}</div>
+    <div class="field"><label>${sign<0 ? 'Regresa a la cuenta' : 'Sale de la cuenta'}</label>${segHTML('cuenta', cuentaOpts, m ? m.cuenta : state.cuentas[0]?.nombre)}
+      <div style="font-size:11.5px; color:var(--muted-2); margin-top:6px;">${sign<0 ? 'El dinero vuelve a esa cuenta.' : 'Se descuenta de esa cuenta para que no lo gastes. Elige “Ninguna” si ya lo tenías aparte.'}</div></div>
+    <div class="row2">
+      <div class="field"><label>Fecha</label><input type="date" id="f_fecha" value="${m ? m.fecha : todayISO()}"></div>
+      <div class="field"><label>Nota</label><input id="f_notas" placeholder="Opcional" value="${esc(m?.notas||'')}"></div>
+    </div>
+    <div id="sheetMsg" class="msg"></div>
+    <div class="sheet-actions">
+      ${m ? `<button class="btn ghost danger" data-act="del-aporte">Eliminar</button>` : `<button class="btn ghost" data-act="close">Cancelar</button>`}
+      <button class="btn primary" data-act="save-aporte">${sign<0?'Retirar':'Guardar'}</button>
+    </div>`);
+  if(!m) focusAmount();
+}
+function commitAporte(){
+  const monto = parseMonto(val('f_monto'));
+  if(!(monto>0)){ sheetMsg('Escribe el monto.'); return; }
+  const metaId = getSeg('meta');
+  if(ctx.sign<0 && !ctx.id && monto > ahorroMeta(metaId) + 0.001){ sheetMsg(`Solo tienes $${fmt(ahorroMeta(metaId))} en esa meta.`); return; }
+  const data = { monto: monto*ctx.sign, metaId, cuenta:getSeg('cuenta'), fecha:val('f_fecha')||todayISO(), notas:val('f_notas').trim() };
+  if(ctx.id) Object.assign(state.ahorro.movs.find(x=>x.id===ctx.id), data);
+  else state.ahorro.movs.push({ id:uid(), ...data });
+  saveState(); closeSheet(); render();
+  toast(ctx.sign<0 ? 'Retiro registrado' : `¡Ahorraste $${fmt(monto)}!`);
+}
+function openMeta(o={}){
+  const m = o.id ? state.ahorro.metas.find(x=>x.id===o.id) : null;
+  ctx = { kind:'meta', id:m?.id||null, thenAporte:!!o.thenAporte };
+  showSheet(`
+    <h3>${m ? 'Editar meta' : 'Nueva meta de ahorro'}</h3>
+    ${o.thenAporte ? `<p class="help" style="font-size:13px; color:var(--muted);">Primero crea para qué estás ahorrando.</p>` : ''}
+    <div class="field"><label>¿Para qué ahorras?</label><input id="f_nombre" placeholder="Ej. Fondo de emergencia, viaje, laptop" value="${esc(m?.nombre||'')}"></div>
+    <div class="field"><label>Objetivo ($)</label><input id="f_obj" inputmode="decimal" placeholder="Ej. 5000" value="${m?.objetivo||''}"></div>
+    <div id="sheetMsg" class="msg"></div>
+    <div class="sheet-actions">
+      ${m ? `<button class="btn ghost danger" data-act="del-meta">Eliminar</button>` : `<button class="btn ghost" data-act="close">Cancelar</button>`}
+      <button class="btn primary" data-act="save-meta">Guardar</button>
+    </div>`);
+}
+function commitMeta(){
+  const nombre = val('f_nombre').trim();
+  if(!nombre){ sheetMsg('Ponle un nombre.'); return; }
+  const objetivo = parseMonto(val('f_obj')) || 0;
+  let id = ctx.id;
+  if(id) Object.assign(state.ahorro.metas.find(x=>x.id===id), { nombre, objetivo });
+  else { id = uid(); state.ahorro.metas.push({ id, nombre, objetivo }); }
+  const then = ctx.thenAporte;
+  saveState(); closeSheet(); render();
+  if(then) openAporte({ meta:id });
+}
+
+/* ---- Cuentas ---- */
+function openCuenta(o={}){
+  const c = o.id ? state.cuentas.find(x=>x.id===o.id) : null;
+  ctx = { kind:'cuenta', id:c?.id||null };
+  showSheet(`
+    <h3>${c ? esc(c.nombre) : 'Nueva cuenta'}</h3>
+    <div class="field"><label>Nombre</label><input id="f_nombre" placeholder="Ej. BBVA, Nu, Efectivo" value="${esc(c?.nombre||'')}"></div>
+    <div class="field"><label>Tipo</label>${segHTML('tipoCuenta', [['tarjeta','Tarjeta / banco'],['efectivo','Efectivo']], c ? c.tipo : 'tarjeta')}</div>
+    ${c ? `<div class="field"><label>¿Cuánto tienes hoy en esta cuenta?</label><input id="f_saldoReal" inputmode="decimal" value="${saldoCuenta(c.nombre).toFixed(2)}">
+      <div style="font-size:11.5px; color:var(--muted-2); margin-top:6px;">Escribe lo que ves en tu app del banco y la cuenta se ajusta sin tocar tus gastos.</div></div>`
+        : `<div class="field"><label>Saldo actual</label><input id="f_saldoReal" inputmode="decimal" placeholder="0.00"></div>`}
+    <div id="sheetMsg" class="msg"></div>
+    <div class="sheet-actions">
+      ${c && state.cuentas.length>1 ? `<button class="btn ghost danger" data-act="del-cuenta">Eliminar</button>` : `<button class="btn ghost" data-act="close">Cancelar</button>`}
+      <button class="btn primary" data-act="save-cuenta">Guardar</button>
+    </div>`);
+}
+function commitCuenta(){
+  const nombre = val('f_nombre').trim();
+  if(!nombre){ sheetMsg('Ponle un nombre.'); return; }
+  const dup = state.cuentas.find(x=>x.nombre.toLowerCase()===nombre.toLowerCase() && x.id!==ctx.id);
+  if(dup){ sheetMsg('Ya tienes una cuenta con ese nombre.'); return; }
+  const real = parseMonto(val('f_saldoReal'));
+  const tipo = getSeg('tipoCuenta') || 'tarjeta';
+  if(ctx.id){
+    const c = state.cuentas.find(x=>x.id===ctx.id);
+    const old = c.nombre;
+    if(old!==nombre){
+      const ren = x => { if(x.cuenta===old) x.cuenta = nombre; };
+      state.gastos.forEach(ren); state.ingresos.forEach(ren); state.ahorro.movs.forEach(ren);
+      state.movimientos.forEach(m=>{ if(m.origen===old) m.origen=nombre; if(m.destino===old) m.destino=nombre; });
+      if(state.applePayCuenta===old) state.applePayCuenta = nombre;
+      c.nombre = nombre;
+    }
+    c.tipo = tipo;
+    if(isFinite(real)) c.saldoInicial = (Number(c.saldoInicial)||0) + (real - saldoCuenta(nombre));
+  }else{
+    state.cuentas.push({ id:uid(), nombre, tipo, saldoInicial: isFinite(real) ? real : 0 });
+  }
+  saveState(); closeSheet(); render();
+}
+function openTransfer(){
+  if(state.cuentas.length<2){ toast('Necesitas al menos 2 cuentas', 'error'); openCuenta(); return; }
+  ctx = { kind:'transfer' };
+  const opts = state.cuentas.map(c=>c.nombre);
+  showSheet(`
+    <h3>Pasar dinero entre cuentas</h3>
+    <p class="help" style="font-size:13px; color:var(--muted); margin-top:0;">No cuenta como gasto ni ingreso. Ej. sacar efectivo del cajero.</p>
+    ${amountHTML('')}
+    <div class="field"><label>Desde</label>${segHTML('origen', opts, opts[0])}</div>
+    <div class="field"><label>Hacia</label>${segHTML('destino', opts, opts[1])}</div>
+    <div class="field"><label>Fecha</label><input type="date" id="f_fecha" value="${todayISO()}"></div>
+    <div id="sheetMsg" class="msg"></div>
+    <div class="sheet-actions"><button class="btn ghost" data-act="close">Cancelar</button><button class="btn primary" data-act="save-transfer">Pasar dinero</button></div>`);
+  focusAmount();
+}
+function commitTransfer(){
+  const monto = parseMonto(val('f_monto'));
+  const origen = getSeg('origen'), destino = getSeg('destino');
+  if(!(monto>0)){ sheetMsg('Escribe el monto.'); return; }
+  if(origen===destino){ sheetMsg('Elige dos cuentas distintas.'); return; }
+  state.movimientos.push({ id:uid(), tipo:'transferencia', origen, destino, monto, fecha:val('f_fecha')||todayISO() });
+  saveState(); closeSheet(); render();
+  toast('Transferencia registrada');
+}
+
+function borrar(arr, id){
+  const i = arr.findIndex(x=>x.id===id);
+  if(i>=0) arr.splice(i,1);
+  state.borrados.push(id);
+}
+
+/* =============== EVENTOS =============== */
+document.addEventListener('click', async e=>{
+  const tabBtn = e.target.closest('#bottomNav button[data-tab]');
+  if(tabBtn){ activeTab = tabBtn.dataset.tab; render(); window.scrollTo(0,0); return; }
+
+  const seg = e.target.closest('[data-seg]');
+  if(seg){
+    const wasSel = seg.classList.contains('sel');
+    seg.parentElement.querySelectorAll(`[data-seg="${seg.dataset.seg}"]`).forEach(x=>x.classList.remove('sel'));
+    if(!(wasSel && seg.dataset.toggle)) seg.classList.add('sel');
+    return;
+  }
+
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const d = el.dataset;
+  switch(d.act){
+    case 'tab': activeTab = d.tab; render(); window.scrollTo(0,0); break;
+    case 'month': selectedMonth = d.d==='0' ? nowMonth() : shiftMonth(selectedMonth, Number(d.d)); render(); break;
+    case 'close': closeSheet(); break;
+
+    case 'new-gasto': openGasto(); break;
+    case 'edit-gasto': openGasto({ id:d.id }); break;
+    case 'pick-cat':
+      if(ctx.id){
+        document.querySelectorAll('#sheetHost .cat-btn').forEach(b=>b.classList.remove('sel'));
+        el.classList.add('sel'); ctx.cat = d.cat;
+      }else commitGasto(d.cat);
+      break;
+    case 'save-gasto': commitGasto(ctx.cat); break;
+    case 'del-gasto': if(confirm('¿Eliminar este gasto?')){ borrar(state.gastos, ctx.id); saveState(); closeSheet(); render(); toast('Gasto eliminado'); } break;
+
+    case 'new-ingreso': openIngreso(); break;
+    case 'edit-ingreso': openIngreso({ id:d.id }); break;
+    case 'save-ingreso': commitIngreso(); break;
+    case 'del-ingreso': if(confirm('¿Eliminar este ingreso?')){ borrar(state.ingresos, ctx.id); saveState(); closeSheet(); render(); } break;
+
+    case 'new-aporte': openAporte({ meta:d.meta, sign:d.sign }); break;
+    case 'edit-ahorro': openAporte({ id:d.id }); break;
+    case 'save-aporte': commitAporte(); break;
+    case 'del-aporte': if(confirm('¿Eliminar este movimiento de ahorro?')){ borrar(state.ahorro.movs, ctx.id); saveState(); closeSheet(); render(); } break;
+    case 'new-meta': openMeta(); break;
+    case 'edit-meta': openMeta({ id:d.id }); break;
+    case 'save-meta': commitMeta(); break;
+    case 'del-meta': {
+      const tiene = ahorroMeta(ctx.id);
+      if(confirm(tiene>0 ? `Esta meta tiene $${fmt(tiene)}. Si la eliminas también se borra su historial (el dinero vuelve a tus cuentas). ¿Seguro?` : '¿Eliminar esta meta?')){
+        const id = ctx.id;
+        state.ahorro.movs.filter(m=>m.metaId===id).forEach(m=>state.borrados.push(m.id));
+        state.ahorro.movs = state.ahorro.movs.filter(m=>m.metaId!==id);
+        borrar(state.ahorro.metas, id);
+        saveState(); closeSheet(); render();
+      }
+      break;
+    }
+
+    case 'new-cuenta': openCuenta(); break;
+    case 'edit-cuenta': openCuenta({ id:d.id }); break;
+    case 'save-cuenta': commitCuenta(); break;
+    case 'del-cuenta': if(confirm('¿Eliminar esta cuenta? Tus gastos e ingresos se quedan, pero ya no sumarán a ningún saldo.')){ borrar(state.cuentas, ctx.id); saveState(); closeSheet(); render(); } break;
+    case 'new-transfer': openTransfer(); break;
+    case 'save-transfer': commitTransfer(); break;
+    case 'set-apcuenta': state.applePayCuenta = d.val; saveState(); render(); toast('Listo: Apple Pay → ' + d.val); break;
+
+    case 'add-cat': {
+      const nombre = val('newCatName').trim(), ico = val('newCatIco').trim() || '•';
+      if(!nombre) return;
+      if(state.categorias.some(c=>c.nombre.toLowerCase()===nombre.toLowerCase())){ toast('Esa categoría ya existe', 'error'); return; }
+      state.categorias.push({ nombre, ico }); saveState(); render(); break;
+    }
+    case 'del-cat':
+      if(state.categorias.length<=1) return;
+      if(confirm(`¿Quitar la categoría "${d.cat}"? Los gastos que ya tienes no se borran.`)){ state.categorias = state.categorias.filter(c=>c.nombre!==d.cat); saveState(); render(); }
+      break;
+    case 'add-fuente': {
+      const f = val('newFuente').trim();
+      if(!f || state.fuentes.includes(f)) return;
+      state.fuentes.push(f); saveState(); render(); break;
+    }
+    case 'del-fuente': if(state.fuentes.length>1){ state.fuentes = state.fuentes.filter(x=>x!==d.val); saveState(); render(); } break;
+
+    case 'copy':
+      try{ await navigator.clipboard.writeText(d.text); toast('Copiado'); }
+      catch(err){ prompt('Copia este enlace:', d.text); }
+      break;
+    case 'export': exportBackup(); break;
+    case 'import': $('importFile').click(); break;
+    case 'logout': await sb.auth.signOut(); break;
+  }
+});
+document.addEventListener('change', e=>{
+  if(e.target.id==='importFile' && e.target.files[0]) importBackup(e.target.files[0]);
+});
+document.addEventListener('keydown', e=>{
+  if(e.key==='Enter' && e.target.id==='newCatName') document.querySelector('[data-act="add-cat"]')?.click();
+  if(e.key==='Enter' && e.target.id==='newFuente') document.querySelector('[data-act="add-fuente"]')?.click();
+});
+
+function exportBackup(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `mi-dinero-respaldo-${todayISO()}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+function importBackup(file){
+  const r = new FileReader();
+  r.onload = ev=>{
+    try{
+      const parsed = JSON.parse(ev.target.result);
+      if(!parsed || typeof parsed!=='object') throw 0;
+      if(!confirm('Esto agrega los movimientos del respaldo a los que ya tienes. ¿Continuar?')) return;
+      state = mergeStates(state, normalize(parsed));
+      saveState(); render(); toast('Respaldo importado');
+    }catch(err){ toast('Ese archivo no es un respaldo válido', 'error'); }
+  };
+  r.readAsText(file);
+}
+
+/* =============== ENLACES DE APPLE PAY / ATAJOS =============== */
+// ?gasto=12.50&comercio=Starbucks&tarjeta=Visa   → pregunta la categoría
+// ?gasto=12.50&comercio=Starbucks&cat=Comida     → se guarda directo
+// ?nuevo=gasto | ingreso | ahorro                 → abre el formulario
+function handleUrlAction(){
+  const p = new URLSearchParams(location.search);
+  if(![...p.keys()].length) return;
+  history.replaceState(null, '', location.pathname + location.hash); // así no se duplica si recargas
+  const montoRaw = p.get('gasto') ?? p.get('monto');
+  if(montoRaw!=null){
+    const monto = parseMonto(montoRaw);
+    const comercio = (p.get('comercio')||'').trim();
+    const tarjeta = (p.get('tarjeta')||'').trim();
+    const cat = (p.get('cat')||'').trim();
+    if(cat && monto>0 && state.categorias.some(c=>c.nombre===cat)){
+      state.gastos.push({ id:uid(), monto, categoria:cat, descripcion:comercio, fecha:todayISO(), cuenta:cuentaParaTarjeta(tarjeta), tipo:'', origen:'applepay' });
+      if(comercio) state.comercios[comercio.toLowerCase()] = cat;
+      saveState(); render();
+      toast(`Guardado: $${fmt(monto)} en ${cat}`);
+      return;
+    }
+    openGasto({ monto, comercio, tarjeta, applePay:true });
+    return;
+  }
+  const nuevo = p.get('nuevo');
+  if(nuevo==='ingreso') openIngreso();
+  else if(nuevo==='ahorro') openAporte();
+  else if(nuevo) openGasto();
+}
+
+/* =============== AUTH =============== */
+function authMsg(t, ok){ const el=$('authMsg'); el.textContent=t; el.className='msg'+(ok?' ok':''); }
+async function afterLogin(user){
+  currentUser = user;
+  $('authScreen').classList.add('hide');
+  $('app').classList.remove('hide');
+  $('headerDate').textContent = new Date().toLocaleDateString('es-ES',{weekday:'long', day:'numeric', month:'long'});
+  await loadState();
+  render();
+  handleUrlAction();
+}
+function showAuth(){
+  currentUser = null; state = null;
+  $('app').classList.add('hide');
+  $('authScreen').classList.remove('hide');
+  closeSheet();
+}
+$('authLoginBtn').addEventListener('click', async ()=>{
+  const email = val('authEmail').trim(), password = val('authPassword');
+  if(!email || !password) return authMsg('Escribe tu correo y contraseña.');
+  authMsg('Entrando…', true);
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if(error) authMsg(error.message);
+});
+$('authSignupBtn').addEventListener('click', async ()=>{
+  const email = val('authEmail').trim(), password = val('authPassword');
+  if(!email || !password) return authMsg('Escribe tu correo y contraseña.');
+  if(password.length<6) return authMsg('La contraseña debe tener al menos 6 caracteres.');
+  authMsg('Creando cuenta…', true);
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if(error) return authMsg(error.message);
+  authMsg(data.session ? '¡Cuenta creada!' : 'Cuenta creada. Revisa tu correo para confirmarla y luego inicia sesión.', true);
+});
+
+(async function init(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(session) await afterLogin(session.user);
+  else showAuth();
+  sb.auth.onAuthStateChange((event, session)=>{
+    if(event==='SIGNED_IN' && session && (!currentUser || currentUser.id!==session.user.id)) afterLogin(session.user);
+    if(event==='SIGNED_OUT') showAuth();
+  });
+})();
+</script>
+</body>
+</html>
