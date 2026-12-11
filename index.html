@@ -146,6 +146,7 @@
       <button class="btn ghost" id="authSignupBtn">Crear cuenta</button>
       <button class="btn primary" id="authLoginBtn">Iniciar sesión</button>
     </div>
+    <div style="text-align:center; margin-top:14px;"><a href="#" id="authForgotBtn" style="font-size:13px; color:var(--accent);">Olvidé mi contraseña</a></div>
   </div>
 </div>
 
@@ -173,6 +174,7 @@
 const SUPABASE_URL = 'https://qsywbacwwtskxbaqitcp.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_E6Mu-henvjG6L3L8cVDrEA_Kgy-DMs8';
 const TABLE = 'life_hub_data';
+const IS_RECOVERY = /type=recovery/.test(location.hash);
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 const DEFAULT_CATS = [
@@ -1061,13 +1063,36 @@ $('authSignupBtn').addEventListener('click', async ()=>{
   authMsg(data.session ? '¡Cuenta creada!' : 'Cuenta creada. Revisa tu correo para confirmarla y luego inicia sesión.', true);
 });
 
+$('authForgotBtn').addEventListener('click', async e=>{
+  e.preventDefault();
+  const email = val('authEmail').trim();
+  if(!email) return authMsg('Escribe tu correo arriba y vuelve a tocar "Olvidé mi contraseña".');
+  authMsg('Enviando correo…', true);
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  if(error) return authMsg(error.message);
+  authMsg('Listo. Si ese correo tiene cuenta, te llegó un enlace para crear una contraseña nueva (revisa también spam).', true);
+});
+async function pedirNuevaPassword(){
+  for(let i=0;i<3;i++){
+    const p = prompt('Escribe tu nueva contraseña (mínimo 6 caracteres):');
+    if(p===null) return;
+    if(p.length<6){ alert('Debe tener al menos 6 caracteres.'); continue; }
+    const { error } = await sb.auth.updateUser({ password: p });
+    if(error){ alert('No se pudo cambiar: ' + error.message); return; }
+    alert('Contraseña cambiada. Ya puedes usarla para entrar.');
+    return;
+  }
+}
+
 (async function init(){
   const { data:{ session } } = await sb.auth.getSession();
   if(session) await afterLogin(session.user);
   else showAuth();
+  if(IS_RECOVERY && session) setTimeout(pedirNuevaPassword, 300);
   sb.auth.onAuthStateChange((event, session)=>{
     if(event==='SIGNED_IN' && session && (!currentUser || currentUser.id!==session.user.id)) afterLogin(session.user);
     if(event==='SIGNED_OUT') showAuth();
+    if(event==='PASSWORD_RECOVERY' && !IS_RECOVERY) setTimeout(pedirNuevaPassword, 300);
   });
 })();
 </script>
