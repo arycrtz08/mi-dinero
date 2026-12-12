@@ -649,7 +649,7 @@ function catBars(gastos, limit){
 function itemGasto(g, showDate){
   return `<div class="list-item" data-act="edit-gasto" data-id="${g.id}">
     <div class="ico">${esc(catIco(g.categoria))}</div>
-    <div class="body"><div class="ttl">${esc(g.descripcion||g.categoria)}${g.origen==='applepay'?'<span class="tag"> Pay</span>':''}</div>
+    <div class="body"><div class="ttl">${esc(g.descripcion||g.categoria)}${g.origen==='applepay'?'<span class="tag"> Pay</span>':g.origen==='banco'?'<span class="tag">Banco</span>':''}</div>
       <div class="meta">${esc(g.categoria)}${g.cuenta?' · '+esc(g.cuenta):''}${showDate?' · '+niceDate(g.fecha):''}</div></div>
     <div class="amt red num">-$${fmt(g.monto)}</div>
   </div>`;
@@ -824,6 +824,9 @@ function renderAjustes(){
     <div class="hint">Enlace para registrar a mano (Tocar atrás / botón de acción)</div>
     <code class="url">${esc(base)}?nuevo=gasto</code>
     <button class="btn ghost small" data-act="copy" data-text="${esc(base)}?nuevo=gasto" style="margin-bottom:14px;">Copiar enlace</button>
+    <div class="hint">Enlace para los mensajes del banco (compras con tarjeta y depósitos)</div>
+    <code class="url">${esc(base)}?sms=<b>[Texto codificado]</b></code>
+    <button class="btn ghost small" data-act="copy" data-text="${esc(base)}?sms=" style="margin-bottom:14px;">Copiar enlace</button>
     <div class="field"><label>Cuenta que usa Apple Pay</label><div class="seg">
       ${state.cuentas.map(c=>`<button data-act="set-apcuenta" data-val="${esc(c.nombre)}" class="${cuentaParaTarjeta('')===c.nombre?'sel':''}">${esc(c.nombre)}</button>`).join('')}
     </div></div>
@@ -903,26 +906,25 @@ function openGasto(o={}){
   const edit = !!g;
   const comercio = (o.comercio||'').trim();
   const sugerida = edit ? '' : (comercio && state.comercios[comercio.toLowerCase()]) || '';
-  ctx = { kind:'gasto', id:g?.id||null, comercio, origen: o.applePay ? 'applepay' : (g?.origen||'manual'), cat: g?.categoria||'' };
+  ctx = { kind:'gasto', id:g?.id||null, comercio, origen: o.origen || (o.applePay ? 'applepay' : (g?.origen||'manual')), cat: g?.categoria||'' };
   const cats = state.categorias.slice();
   if(edit && !cats.some(c=>c.nombre===g.categoria)) cats.push({nombre:g.categoria, ico:'•'});
   const montoIni = edit ? g.monto : (o.monto>0 ? o.monto : '');
   showSheet(`
-    ${edit||o.applePay ? '' : typeSwitch('gasto')}
+    ${edit||o.applePay||o.origen ? '' : typeSwitch('gasto')}
     ${o.applePay ? `<div class="ap-banner"> Pay${comercio?' · '+esc(comercio):''}</div>` : ''}
-    <h3>${edit ? 'Editar gasto' : o.applePay ? '¿Qué categoría fue?' : 'Nuevo gasto'}</h3>
+    ${o.origen==='banco' ? `<div class="ap-banner">${icon('card')} Mensaje del banco${comercio?' · '+esc(comercio):''}</div>` : ''}
+    <h3>${edit ? 'Editar gasto' : (o.applePay||o.origen) ? '¿Qué categoría fue?' : 'Nuevo gasto'}</h3>
     ${amountHTML(montoIni)}
     <div class="field"><input id="f_desc" placeholder="¿En qué? (opcional)" value="${esc(edit ? g.descripcion : comercio)}"></div>
-    <div class="hint">${edit ? 'Categoría' : 'Toca la categoría y listo, se guarda'}</div>
+    <div class="field"><label>¿Necesario o gusto?</label>${segHTML('tipo', ['Necesario','Gusto'], edit ? g.tipo : '')}</div>
+    <div class="field"><label>Cuenta</label>${segHTML('cuenta', state.cuentas.map(c=>c.nombre), edit ? g.cuenta : cuentaParaTarjeta(o.tarjeta))}</div>
+    <div class="field"><label>Fecha</label><input type="date" id="f_fecha" value="${edit ? g.fecha : todayISO()}"></div>
+    <div class="hint">${edit ? 'Categoría' : 'Al final toca la categoría y se guarda'}</div>
     <div class="cat-grid">${cats.map(c=>`
       <button class="cat-btn ${c.nombre===sugerida?'sug':''} ${edit&&c.nombre===g.categoria?'sel':''}" data-act="pick-cat" data-cat="${esc(c.nombre)}">
         <span class="ci">${esc(c.ico)}</span><span>${esc(c.nombre)}</span></button>`).join('')}</div>
     <div id="sheetMsg" class="msg"></div>
-    <details class="more" ${edit?'open':''}><summary>Más detalles (fecha, cuenta, tipo)</summary>
-      <div class="field"><label>Fecha</label><input type="date" id="f_fecha" value="${edit ? g.fecha : todayISO()}"></div>
-      <div class="field"><label>Cuenta</label>${segHTML('cuenta', state.cuentas.map(c=>c.nombre), edit ? g.cuenta : cuentaParaTarjeta(o.tarjeta))}</div>
-      <div class="field"><label>Tipo</label>${segHTML('tipo', ['Necesario','Gusto'], edit ? g.tipo : '', true)}</div>
-    </details>
     <div class="sheet-actions">
       ${edit ? `<button class="btn ghost danger" data-act="del-gasto">Eliminar</button><button class="btn primary" data-act="save-gasto">Guardar</button>`
              : `<button class="btn ghost" data-act="close">Cancelar</button>`}
@@ -932,11 +934,15 @@ function openGasto(o={}){
 function commitGasto(cat){
   const monto = parseMonto(val('f_monto'));
   if(!(monto>0)){ sheetMsg('Escribe el monto primero.'); $('f_monto').focus(); return; }
+  if(!getSeg('tipo')){ sheetMsg('Elige si fue Necesario o Gusto.'); document.querySelector('[data-seg="tipo"]')?.scrollIntoView({block:'center', behavior:'smooth'}); return; }
   if(!cat){ sheetMsg('Elige una categoría.'); return; }
   const data = { monto, categoria:cat, descripcion:val('f_desc').trim(), fecha:val('f_fecha')||todayISO(),
                  cuenta:getSeg('cuenta'), tipo:getSeg('tipo'), origen:ctx.origen };
+  // Si el banco ya mandó el mensaje de esta compra y luego llega Apple Pay, se junta en uno solo
+  const gemelo = !ctx.id && ctx.origen==='applepay' && buscarGemelo(monto, 'banco');
   if(ctx.id) Object.assign(state.gastos.find(x=>x.id===ctx.id), data);
-  else state.gastos.push({ id:uid(), ...data });
+  else if(gemelo) Object.assign(gemelo, data);
+  else state.gastos.push({ id:uid(), ts:Date.now(), ...data });
   const key = (ctx.comercio || data.descripcion).toLowerCase().trim();
   if(key) state.comercios[key] = cat;
   const wasEdit = !!ctx.id;
@@ -947,30 +953,32 @@ function commitGasto(cat){
 /* ---- Ingreso ---- */
 function openIngreso(o={}){
   const i = o.id ? state.ingresos.find(x=>x.id===o.id) : null;
-  ctx = { kind:'ingreso', id:i?.id||null };
+  ctx = { kind:'ingreso', id:i?.id||null, origen: i?.origen || o.origen || '' };
   const fuentes = state.fuentes.slice();
   if(i && i.fuente && !fuentes.includes(i.fuente)) fuentes.push(i.fuente);
   showSheet(`
-    ${i ? '' : typeSwitch('ingreso')}
-    <h3>${i ? 'Editar ingreso' : 'Nuevo ingreso'}</h3>
-    ${amountHTML(i?.monto)}
+    ${i||o.origen ? '' : typeSwitch('ingreso')}
+    ${o.origen==='banco' ? `<div class="ap-banner">${icon('card')} Mensaje del banco</div>` : ''}
+    <h3>${i ? 'Editar ingreso' : o.origen ? '¿De dónde vino?' : 'Nuevo ingreso'}</h3>
+    ${amountHTML(i ? i.monto : (o.monto>0 ? o.monto : ''))}
     <div class="field"><label>¿De dónde viene?</label>${segHTML('fuente', fuentes, i ? i.fuente : fuentes[0])}</div>
-    <div class="field"><label>Descripción</label><input id="f_desc" placeholder="Opcional" value="${esc(i?.descripcion||'')}"></div>
-    <div class="field"><label>Entra a la cuenta</label>${segHTML('cuenta', state.cuentas.map(c=>c.nombre), i ? i.cuenta : state.cuentas[0]?.nombre)}</div>
+    <div class="field"><label>Descripción</label><input id="f_desc" placeholder="Opcional" value="${esc(i ? i.descripcion||'' : o.desc||'')}"></div>
+    <div class="field"><label>Entra a la cuenta</label>${segHTML('cuenta', state.cuentas.map(c=>c.nombre), i ? i.cuenta : (o.origen ? cuentaParaTarjeta('') : state.cuentas[0]?.nombre))}</div>
     <div class="field"><label>Fecha</label><input type="date" id="f_fecha" value="${i ? i.fecha : todayISO()}"></div>
     <div id="sheetMsg" class="msg"></div>
     <div class="sheet-actions">
       ${i ? `<button class="btn ghost danger" data-act="del-ingreso">Eliminar</button>` : `<button class="btn ghost" data-act="close">Cancelar</button>`}
       <button class="btn primary" data-act="save-ingreso">Guardar ingreso</button>
     </div>`);
-  if(!i) focusAmount();
+  if(!i && !(o.monto>0)) focusAmount();
 }
 function commitIngreso(){
   const monto = parseMonto(val('f_monto'));
   if(!(monto>0)){ sheetMsg('Escribe el monto.'); return; }
   const data = { monto, fuente:getSeg('fuente'), descripcion:val('f_desc').trim(), cuenta:getSeg('cuenta'), fecha:val('f_fecha')||todayISO() };
+  if(ctx.origen) data.origen = ctx.origen;
   if(ctx.id) Object.assign(state.ingresos.find(x=>x.id===ctx.id), data);
-  else state.ingresos.push({ id:uid(), ...data });
+  else state.ingresos.push({ id:uid(), ts:Date.now(), ...data });
   saveState(); closeSheet(); render();
   toast(`Ingreso guardado: $${fmt(monto)}`);
 }
@@ -1230,6 +1238,56 @@ function importBackup(file){
   r.readAsText(file);
 }
 
+/* =============== MENSAJES DEL BANCO =============== */
+// Hora en que se creó un registro (los nuevos traen ts; los viejos se sacan del id)
+function creadoEn(x){
+  if(x.ts) return x.ts;
+  const t = parseInt(String(x.id||'').slice(0,-5), 36);
+  return isFinite(t) ? t : 0;
+}
+// Busca un gasto del mismo monto registrado hace poco por la otra vía
+function buscarGemelo(monto, origen, minutos=45){
+  const ahora = Date.now();
+  return state.gastos.find(g => g.origen===origen && Math.abs((Number(g.monto)||0)-monto) < 0.01
+    && ahora - creadoEn(g) < minutos*60000) || null;
+}
+const sinAcentos = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function leerMensajeBanco(texto){
+  const t = String(texto||'').replace(/\s+/g,' ').trim();
+  const low = sinAcentos(t);
+  // monto: primero con $ / MXN, si no, un número con centavos
+  const m = t.match(/(?:\$|MXN|M\.?N\.?|USD)\s?(\d[\d.,]*\d|\d)/i) || t.match(/(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})(?!\d)/);
+  const monto = m ? parseMonto(m[1]) : NaN;
+  let tipo = '';
+  if(/(rechaz|declin|no (se )?(pudo|realizo|procedio)|fallid|cancelad|codigo de (seguridad|verificacion)|\bclave\b|\bnip\b|\botp\b)/.test(low)) tipo = 'ignorar';
+  else if(/(devolucion|reembolso|bonificacion|cashback)/.test(low)) tipo = 'ingreso';
+  else if(/(compra|cargo|retiro|pagaste|gastaste|domiciliac|cobro)/.test(low)) tipo = 'gasto';
+  else if(/(deposit|abono|recibiste|te (enviaron|depositaron|transfirieron)|recibido|nomina|reembolso|devolucion|bonificacion)/.test(low)) tipo = 'ingreso';
+  else if(/(pago|transferencia|enviaste|envio)/.test(low)) tipo = 'gasto';
+  // comercio: "en OXXO", "comercio: OXXO"; quien deposita: "de JUAN PEREZ"
+  const corte = String.raw`(?=\s+(?:con|el|por|para|fue|a las|a tu|a su|a la|tarjeta|terminacion|terminación|desde|cuenta|fecha|hora|autorizacion|autorización|ref)\b|[,;]|\.\s|\.$|$)`;
+  const rx = tipo==='ingreso'
+    ? new RegExp(String.raw`\b(?:de|ordenante:?)\s+([A-ZÁÉÍÓÚÑ0-9*][^,;]{1,40}?)` + corte, 'i')
+    : new RegExp(String.raw`\b(?:en|comercio:?)\s+([A-ZÁÉÍÓÚÑ0-9*][^,;]{1,40}?)` + corte, 'i');
+  let quien = '';
+  for(const q of t.matchAll(new RegExp(rx.source, 'gi'))){
+    const c = q[1].trim();
+    if(!/^(tu|su|la|el|cuenta|tarjeta|compra|cargo|deposito|depósito|\$|\d)/i.test(c)){ quien = c; break; }
+  }
+  return { monto, tipo, quien };
+}
+function procesarMensajeBanco(texto){
+  const r = leerMensajeBanco(texto);
+  if(r.tipo==='ignorar'){ toast('Ese mensaje no es un gasto ni un depósito, no guardé nada'); return; }
+  if(!(r.monto>0)){ toast('No encontré el monto en el mensaje, escríbelo tú'); openGasto(); return; }
+  if(r.tipo==='ingreso'){ openIngreso({ monto:r.monto, desc:r.quien, origen:'banco' }); return; }
+  // Ya se registró con Apple Pay (o el mismo mensaje llegó dos veces) → no duplicar
+  if(buscarGemelo(r.monto, 'applepay') || buscarGemelo(r.monto, 'banco', 3)){
+    toast(`Ese gasto de $${fmt(r.monto)} ya estaba registrado`); return;
+  }
+  openGasto({ monto:r.monto, comercio:r.quien, origen:'banco' });
+}
+
 /* =============== ENLACES DE APPLE PAY / ATAJOS =============== */
 // ?gasto=12.50&comercio=Starbucks&tarjeta=Visa   → pregunta la categoría
 // ?gasto=12.50&comercio=Starbucks&cat=Comida     → se guarda directo
@@ -1238,6 +1296,7 @@ function handleUrlAction(){
   const p = new URLSearchParams(location.search);
   if(![...p.keys()].length) return;
   history.replaceState(null, '', location.pathname + location.hash); // así no se duplica si recargas
+  if(p.get('sms')!=null){ procesarMensajeBanco(p.get('sms')); return; }
   const montoRaw = p.get('gasto') ?? p.get('monto');
   if(montoRaw!=null){
     const monto = parseMonto(montoRaw);
@@ -1245,7 +1304,9 @@ function handleUrlAction(){
     const tarjeta = (p.get('tarjeta')||'').trim();
     const cat = (p.get('cat')||'').trim();
     if(cat && monto>0 && state.categorias.some(c=>c.nombre===cat)){
-      state.gastos.push({ id:uid(), monto, categoria:cat, descripcion:comercio, fecha:todayISO(), cuenta:cuentaParaTarjeta(tarjeta), tipo:'', origen:'applepay' });
+      const gem = buscarGemelo(monto, 'banco');
+      const nuevo = { monto, categoria:cat, descripcion:comercio, fecha:todayISO(), cuenta:cuentaParaTarjeta(tarjeta), tipo:'', origen:'applepay' };
+      if(gem) Object.assign(gem, nuevo); else state.gastos.push({ id:uid(), ts:Date.now(), ...nuevo });
       if(comercio) state.comercios[comercio.toLowerCase()] = cat;
       saveState(); render();
       toast(`Guardado: $${fmt(monto)} en ${cat}`);
